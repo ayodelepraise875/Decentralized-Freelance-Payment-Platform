@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  CANONICAL_TESTNET_USDC_CONTRACT_ID,
+  CANONICAL_TESTNET_XLM_CONTRACT_ID,
+  configuredContractId,
   formatAmount,
   fromBaseUnits,
   getAsset,
@@ -45,5 +48,25 @@ describe("exact money arithmetic", () => {
     expect(formatAmount(3_000_000n, 7)).toBe("0.3");
     expect(formatAmount(20_000_000n, 7)).toBe("2");
     expect(formatAmount(0n, 7)).toBe("0");
+  });
+});
+
+describe("asset contract configuration", () => {
+  it("uses the canonical testnet SACs only when a testnet build leaves them unset", () => {
+    expect(configuredContractId(undefined, CANONICAL_TESTNET_USDC_CONTRACT_ID, "testnet"))
+      .toBe(CANONICAL_TESTNET_USDC_CONTRACT_ID);
+    expect(configuredContractId(undefined, CANONICAL_TESTNET_XLM_CONTRACT_ID, "testnet"))
+      .toBe(CANONICAL_TESTNET_XLM_CONTRACT_ID);
+  });
+
+  it("treats an explicit empty value as intentionally unconfigured", () => {
+    expect(configuredContractId("", CANONICAL_TESTNET_USDC_CONTRACT_ID, "testnet")).toBe("");
+    expect(configuredContractId("", CANONICAL_TESTNET_XLM_CONTRACT_ID, "testnet")).toBe("");
+  });
+
+  it("honors explicit ids and never leaks testnet defaults onto mainnet", () => {
+    const custom = "C" + "Z".repeat(55);
+    expect(configuredContractId(custom, CANONICAL_TESTNET_USDC_CONTRACT_ID, "testnet")).toBe(custom);
+    expect(configuredContractId(undefined, CANONICAL_TESTNET_USDC_CONTRACT_ID, "mainnet")).toBe("");
   });
 });

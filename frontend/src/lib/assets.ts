@@ -22,16 +22,42 @@ export interface Asset {
   priceId?: string;
 }
 
+/**
+ * Canonical testnet SACs. Used only when a Vite build leaves the corresponding
+ * `VITE_*_CONTRACT_ID` variable entirely unset on the testnet profile; an
+ * explicit empty string still means "unconfigured" (useful for local/custom
+ * deployments and tests). Mainnet builds never inherit testnet addresses.
+ */
+export const CANONICAL_TESTNET_USDC_CONTRACT_ID =
+  "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+export const CANONICAL_TESTNET_XLM_CONTRACT_ID =
+  "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
+
+export function configuredContractId(
+  value: string | undefined,
+  testnetDefault: string,
+  network: string = import.meta.env.VITE_NETWORK ?? "testnet",
+): string {
+  if (value !== undefined) return value;
+  return network === "testnet" ? testnetDefault : "";
+}
+
 export const ASSETS: Asset[] = [
   {
     symbol: "USDC",
-    contractId: import.meta.env.VITE_USDC_CONTRACT_ID ?? "",
+    contractId: configuredContractId(
+      import.meta.env.VITE_USDC_CONTRACT_ID,
+      CANONICAL_TESTNET_USDC_CONTRACT_ID,
+    ),
     decimals: 7,
     priceId: "usd-coin",
   },
   {
     symbol: "XLM",
-    contractId: import.meta.env.VITE_XLM_CONTRACT_ID ?? "",
+    contractId: configuredContractId(
+      import.meta.env.VITE_XLM_CONTRACT_ID,
+      CANONICAL_TESTNET_XLM_CONTRACT_ID,
+    ),
     decimals: 7,
     priceId: "stellar",
   },

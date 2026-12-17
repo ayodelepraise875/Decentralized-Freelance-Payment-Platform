@@ -8,11 +8,13 @@ import { createShutdownHandler } from "./lib/shutdown";
 import { startCleanupJob } from "./lib/cleanup";
 import { startWebhookRetryWorker } from "./lib/webhooks";
 import { startReconciliationJob } from "./lib/reconciliation";
-import { verifyContractConfigurationSync } from "./lib/contractFreshness";import {
+import {
   compareContractIds,
   describeFreshness,
+  expectedContractSettingsFromConfig,
   loadDeploymentRecord,
   resolveDeploymentsFile,
+  verifyContractConfigurationSync,
 } from "./lib/contractFreshness";
 
 async function main() {
@@ -41,13 +43,17 @@ async function main() {
 
   // Automated contract configuration drift check (issue #316). In production a
   // drift is fatal instead of only a warning.
-  if (config.ESCROW_CONTRACT_ID || config.DISPUTE_CONTRACT_ID) {
+  if (
+    config.ESCROW_CONTRACT_ID ||
+    config.DISPUTE_CONTRACT_ID ||
+    config.REPUTATION_CONTRACT_ID ||
+    config.USDC_CONTRACT_ID ||
+    config.XLM_CONTRACT_ID
+  ) {
     try {
-      const sync = await verifyContractConfigurationSync({
-        escrowContractId: config.ESCROW_CONTRACT_ID,
-        disputeContractId: config.DISPUTE_CONTRACT_ID,
-        arbitratorAddresses: config.ARBITRATOR_ADDRESSES,
-      });
+      const sync = await verifyContractConfigurationSync(
+        expectedContractSettingsFromConfig(config, deploymentRecord),
+      );
       if (sync.status === "drifted" && config.NODE_ENV === "production") {
         throw new Error("On-chain contract configuration drift detected; refusing production startup.");
       }

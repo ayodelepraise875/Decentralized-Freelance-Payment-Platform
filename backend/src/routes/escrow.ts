@@ -74,6 +74,22 @@ function assetForJob(assetSymbol: string) {
 }
 
 /**
+ * Resolve a job's asset and require a configured SAC contract for it. Jobs are
+ * rejected at creation when the asset has no contract, but an older row could
+ * still reference an asset that was later unconfigured.
+ */
+function configuredAssetForJob(assetSymbol: string) {
+  const asset = assetForJob(assetSymbol);
+  if (!config[asset.configKey]) {
+    throw new AppError(
+      400,
+      `No contract configured for asset ${asset.symbol} (${asset.configKey} is empty). Configure the ${asset.symbol} SAC contract or choose a configured asset.`,
+    );
+  }
+  return asset;
+}
+
+/**
  * Load the job behind an escrow id and check the caller may edit its milestones.
  *
  * The ownership check is a cheap, readable early rejection. The *state* check is
@@ -116,11 +132,8 @@ escrowRouter.post("/build/create", requireAuth, validate(buildCreateSchema), asy
     if (job.client.stellarAddress !== res.locals.stellarAddress) throw new AppError(403, "Forbidden");
 
     // Pay in the asset the job is configured for, validated against the registry.
-    const asset = assetForJob(job.asset);
+    const asset = configuredAssetForJob(job.asset);
     const tokenContractId = config[asset.configKey];
-    if (!tokenContractId) {
-      throw new AppError(400, `No contract configured for asset ${asset.symbol}`);
-    }
 
     const contract = new Contract(config.ESCROW_CONTRACT_ID);
     const args = buildCreateArgs({
@@ -182,7 +195,7 @@ escrowRouter.post(
         throw new AppError(400, "Cannot delete or update milestones with attached deliverables");
       }
 
-      const asset = assetForJob(job.asset);
+      const asset = configuredAssetForJob(job.asset);
 
       const contract = new Contract(config.ESCROW_CONTRACT_ID);
       const args = buildUpdateMilestonesArgs({
@@ -297,7 +310,7 @@ escrowRouter.post(
         throw new AppError(400, "All milestone amounts must be positive");
       }
 
-      const asset = assetForJob(job.asset);
+      const asset = configuredAssetForJob(job.asset);
       const contract = new Contract(config.ESCROW_CONTRACT_ID);
       const args = buildUpdateMilestonesArgs({
         escrowId: BigInt(escrowId),
@@ -540,7 +553,7 @@ escrowRouter.post(
         throw new AppError(403, "Only the client can release funds");
       }
 
-      const asset = assetForJob(job.asset);
+      const asset = configuredAssetForJob(job.asset);
       const baseAmount = toBaseUnits(amount, asset.decimals);
       if (baseAmount <= 0n) {
         throw new AppError(400, "Amount is too small for the asset precision");
