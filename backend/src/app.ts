@@ -25,6 +25,7 @@ import { notificationsRouter } from "./routes/notifications";
 import { milestonesRouter } from "./routes/milestones";
 import { webhooksRouter } from "./routes/webhooks";
 import { adminIndexerRouter } from "./routes/adminIndexer";
+import { adminArchiveRouter } from "./routes/adminArchive";
 import { messagesRouter } from "./routes/messages";
 import { configureMessageBus } from "./lib/messageBus";
 import { configureStreamTicketStore } from "./lib/streamTickets";
@@ -44,8 +45,11 @@ import { metricsRouter } from "./routes/metrics";
  *
  * `path` is `originalUrl` (query string included) rather than `req.url`, because
  * the router rewrites `req.url` before `finish` fires and the query is often the
- * interesting part of a report. `durationMs` is wall-clock from the first byte
- * in to the response's `finish`, so it covers time spent in every handler.
+ * interesting part of a report. Every URL field is passed through
+ * `redactSensitiveUrl` so bearer credentials carried in query parameters (SSE
+ * stream tokens, metrics tokens, verification links) never reach the logs
+ * (issue #489). `durationMs` is wall-clock from the first byte in to the
+ * response's `finish`, so it covers time spent in every handler.
  */
 export function requestLogger(): RequestHandler {
   return (req, res, next) => {
@@ -281,6 +285,7 @@ export async function createApp() {
   app.use("/api/notifications", notificationsRouter);
   app.use("/api/webhooks", webhooksRouter);
   app.use("/api/admin/indexer", adminIndexerRouter);
+  app.use("/api/admin/archive", adminArchiveRouter);
   app.use("/api/messages", messagesRouter);
   app.use("/api/telemetry", telemetryRouter);
 
